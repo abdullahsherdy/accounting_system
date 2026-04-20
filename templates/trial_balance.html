@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}ميزان المراجعة{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h2>ميزان المراجعة</h2>
+    <div class="topbar-sub">{{ rows|length }} حساب</div>
+  </div>
+</div>
+<div class="content">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>اسم الحساب</th>
+          <th colspan="2" style="text-align:center; border-right:1px solid var(--border);">حركة خلال الفترة</th>
+          <th colspan="2" style="text-align:center;">الأرصدة</th>
+        </tr>
+        <tr>
+          <th></th><th></th>
+          <th>مدين</th><th style="border-left:1px solid var(--border);">دائن</th>
+          <th>مدين</th><th>دائن</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set lvl = r.level %}
+        <tr>
+          <td class="mono">{{ r.code }}</td>
+          <td class="lvl-{{ lvl }}">{{ r.name }}</td>
+          <td class="mono">{% if r.mov_dr > 0 %}<span class="amount-dr">{{ "{:,.0f}".format(r.mov_dr) }}</span>{% else %}<span class="amount-zero">-</span>{% endif %}</td>
+          <td class="mono">{% if r.mov_cr > 0 %}<span class="amount-cr">{{ "{:,.0f}".format(r.mov_cr) }}</span>{% else %}<span class="amount-zero">-</span>{% endif %}</td>
+          <td class="mono">{% if r.bal_dr > 0 %}<span class="amount-dr">{{ "{:,.0f}".format(r.bal_dr) }}</span>{% else %}<span class="amount-zero">-</span>{% endif %}</td>
+          <td class="mono">{% if r.bal_cr > 0 %}<span class="amount-cr">{{ "{:,.0f}".format(r.bal_cr) }}</span>{% else %}<span class="amount-zero">-</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+        <!-- Totals -->
+        {% set total_mov_dr = rows|sum(attribute='mov_dr') %}
+        {% set total_mov_cr = rows|sum(attribute='mov_cr') %}
+        {% set total_bal_dr = rows|sum(attribute='bal_dr') %}
+        {% set total_bal_cr = rows|sum(attribute='bal_cr') %}
+        <tr style="background: var(--bg3); font-weight:800;">
+          <td colspan="2" style="text-align:center; color: var(--accent); font-size:0.85rem;">المجموع الكلي</td>
+          <td class="mono"><span class="amount-dr">{{ "{:,.0f}".format(total_mov_dr) }}</span></td>
+          <td class="mono"><span class="amount-cr">{{ "{:,.0f}".format(total_mov_cr) }}</span></td>
+          <td class="mono"><span class="amount-dr">{{ "{:,.0f}".format(total_bal_dr) }}</span></td>
+          <td class="mono"><span class="amount-cr">{{ "{:,.0f}".format(total_bal_cr) }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

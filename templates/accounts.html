@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}دليل الحسابات{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h2>دليل الحسابات</h2>
+    <div class="topbar-sub">{{ accounts|length }} حساب</div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <form method="get" style="display:flex; gap:8px; align-items:center;">
+      <input class="search-input" name="q" value="{{ search }}" placeholder="🔍 بحث بالكود أو الاسم...">
+      <button class="btn btn-outline" type="submit">بحث</button>
+      {% if search %}<a href="/accounts" class="btn btn-outline">✕ مسح</a>{% endif %}
+    </form>
+    <button class="btn btn-primary" onclick="openAddModal()">➕ حساب جديد</button>
+  </div>
+</div>
+
+<div class="content">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>كود الحساب</th>
+          <th>اسم الحساب</th>
+          <th>المستوى</th>
+          <th style="text-align:center; width:130px;">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for acc in accounts %}
+        {% set code = acc.code|string %}
+        {% if code|length == 1 %}{% set cls='lvl-1' %}{% set lbl='رئيسي' %}{% set lc='var(--accent)' %}{% set lb='rgba(0,212,255,0.15)' %}
+        {% elif code|length == 3 %}{% set cls='lvl-2' %}{% set lbl='فرعي' %}{% set lc='#a78bfa' %}{% set lb='rgba(124,58,237,0.15)' %}
+        {% elif code|length == 6 %}{% set cls='lvl-3' %}{% set lbl='مجموعة' %}{% set lc='#34d399' %}{% set lb='rgba(16,185,129,0.15)' %}
+        {% else %}{% set cls='lvl-4' %}{% set lbl='تفصيلي' %}{% set lc='var(--muted)' %}{% set lb='rgba(100,116,139,0.15)' %}
+        {% endif %}
+        <tr>
+          <td class="mono">{{ acc.code }}</td>
+          <td class="{{ cls }}">{{ acc.name }}</td>
+          <td><span class="badge" style="background:{{ lb }};color:{{ lc }}">{{ lbl }}</span></td>
+          <td style="text-align:center;">
+            <button class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;"
+              onclick="openEditModal('{{ acc.code }}', `{{ acc.name }}`)">✏️ تعديل</button>
+            <button class="btn btn-danger" style="padding:4px 10px; font-size:0.75rem; margin-right:4px;"
+              onclick="deleteAccount('{{ acc.code }}', `{{ acc.name }}`)">🗑️</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal" style="max-width:480px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h3>➕ إضافة حساب جديد</h3>
+      <button class="btn btn-outline" onclick="closeModal('add-modal')" style="padding:6px 12px;">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">كود الحساب <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="add-code" class="form-control" placeholder="مثال: 106001001" style="direction:ltr;">
+      <div style="font-size:0.72rem; color:var(--muted); margin-top:5px;">
+        1 رقم = رئيسي &nbsp;|&nbsp; 3 أرقام = فرعي &nbsp;|&nbsp; 6 أرقام = مجموعة &nbsp;|&nbsp; 9 أرقام = تفصيلي
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">اسم الحساب <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="add-name" class="form-control" placeholder="اسم الحساب">
+    </div>
+    <div id="add-error" class="alert alert-danger" style="display:none;"></div>
+    <div style="display:flex; gap:10px; margin-top:20px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('add-modal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="submitAdd()">💾 حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal" style="max-width:480px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+      <h3>✏️ تعديل الحساب</h3>
+      <button class="btn btn-outline" onclick="closeModal('edit-modal')" style="padding:6px 12px;">✕</button>
+    </div>
+    <input type="hidden" id="edit-old-code">
+    <div class="form-group">
+      <label class="form-label">كود الحساب <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="edit-code" class="form-control" style="direction:ltr;">
+    </div>
+    <div class="form-group">
+      <label class="form-label">اسم الحساب <span style="color:var(--danger)">*</span></label>
+      <input type="text" id="edit-name" class="form-control">
+    </div>
+    <div id="edit-error" class="alert alert-danger" style="display:none;"></div>
+    <div style="display:flex; gap:10px; margin-top:20px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('edit-modal')">إلغاء</button>
+      <button class="btn btn-primary" onclick="submitEdit()">💾 حفظ التعديل</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:420px;">
+    <h3 style="margin-bottom:14px;">🗑️ تأكيد الحذف</h3>
+    <p style="color:var(--muted); font-size:0.88rem; margin-bottom:10px;">هل أنت متأكد من حذف الحساب التالي؟</p>
+    <div id="delete-info" style="background:var(--bg3); border:1px solid var(--border); padding:12px 16px; border-radius:9px; margin-bottom:16px; font-weight:700;"></div>
+    <div id="delete-error" class="alert alert-danger" style="display:none;"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal('delete-modal')">إلغاء</button>
+      <button class="btn" style="background:var(--danger); color:#fff; font-family:Cairo,sans-serif; font-weight:700;" onclick="confirmDelete()">🗑️ تأكيد الحذف</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+let pendingDeleteCode = '';
+
+function openAddModal() {
+  document.getElementById('add-code').value = '';
+  document.getElementById('add-name').value = '';
+  document.getElementById('add-error').style.display = 'none';
+  document.getElementById('add-modal').classList.add('open');
+  setTimeout(() => document.getElementById('add-code').focus(), 100);
+}
+
+function openEditModal(code, name) {
+  document.getElementById('edit-old-code').value = code;
+  document.getElementById('edit-code').value = code;
+  document.getElementById('edit-name').value = name;
+  document.getElementById('edit-error').style.display = 'none';
+  document.getElementById('edit-modal').classList.add('open');
+  setTimeout(() => document.getElementById('edit-name').focus(), 100);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function deleteAccount(code, name) {
+  pendingDeleteCode = code;
+  document.getElementById('delete-info').textContent = `${code}  —  ${name}`;
+  document.getElementById('delete-error').style.display = 'none';
+  document.getElementById('delete-modal').classList.add('open');
+}
+
+async function submitAdd() {
+  const code = document.getElementById('add-code').value.trim();
+  const name = document.getElementById('add-name').value.trim();
+  const errEl = document.getElementById('add-error');
+  errEl.style.display = 'none';
+  if (!code || !name) { errEl.textContent = 'الرجاء إدخال الكود والاسم'; errEl.style.display='flex'; return; }
+  const res = await fetch('/accounts/add', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({code, name})
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('✅ تم إضافة الحساب بنجاح');
+    closeModal('add-modal');
+    setTimeout(() => location.reload(), 900);
+  } else {
+    errEl.textContent = data.error; errEl.style.display = 'flex';
+  }
+}
+
+async function submitEdit() {
+  const old_code = document.getElementById('edit-old-code').value;
+  const code = document.getElementById('edit-code').value.trim();
+  const name = document.getElementById('edit-name').value.trim();
+  const errEl = document.getElementById('edit-error');
+  errEl.style.display = 'none';
+  if (!code || !name) { errEl.textContent = 'الرجاء إدخال الكود والاسم'; errEl.style.display='flex'; return; }
+  const res = await fetch('/accounts/edit', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({old_code, code, name})
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('✅ تم تعديل الحساب بنجاح');
+    closeModal('edit-modal');
+    setTimeout(() => location.reload(), 900);
+  } else {
+    errEl.textContent = data.error; errEl.style.display = 'flex';
+  }
+}
+
+async function confirmDelete() {
+  const errEl = document.getElementById('delete-error');
+  errEl.style.display = 'none';
+  const res = await fetch('/accounts/delete', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({code: pendingDeleteCode})
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast('✅ تم حذف الحساب');
+    closeModal('delete-modal');
+    setTimeout(() => location.reload(), 900);
+  } else {
+    errEl.textContent = data.error; errEl.style.display = 'flex';
+  }
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+</script>
+{% endblock %}

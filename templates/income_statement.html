@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}قائمة الدخل{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h2>قائمة الدخل</h2>
+    <div class="topbar-sub">Income Statement</div>
+  </div>
+</div>
+<div class="content">
+  <div style="max-width: 600px; margin: 0 auto;">
+    <div class="card">
+      <div class="fin-row section-head">الإيرادات / Revenues</div>
+      <div class="fin-row">
+        <span>إيرادات المبيعات المباشرة</span>
+        <span class="fin-amount amount-cr">{{ "{:,.0f}".format(data.revenue) }}</span>
+      </div>
+      <div class="fin-row total">
+        <span>إجمالي الإيرادات</span>
+        <span class="fin-amount">{{ "{:,.0f}".format(data.revenue) }}</span>
+      </div>
+
+      <div class="fin-row section-head" style="margin-top:8px;">تكلفة المبيعات / COGS</div>
+      <div class="fin-row">
+        <span>تكلفة المبيعات والتشغيل</span>
+        <span class="fin-amount amount-dr">( {{ "{:,.0f}".format(data.cogs) }} )</span>
+      </div>
+      <div class="fin-row total">
+        <span>إجمالي تكلفة المبيعات</span>
+        <span class="fin-amount">( {{ "{:,.0f}".format(data.cogs) }} )</span>
+      </div>
+
+      <div class="fin-row section-head" style="margin-top:8px;">المصروفات العمومية والإدارية / G&A</div>
+      <div class="fin-row">
+        <span>مصروفات عمومية وإدارية</span>
+        <span class="fin-amount amount-dr">( {{ "{:,.0f}".format(data.ga_expenses) }} )</span>
+      </div>
+      <div class="fin-row total">
+        <span>إجمالي المصروفات الإدارية</span>
+        <span class="fin-amount">( {{ "{:,.0f}".format(data.ga_expenses) }} )</span>
+      </div>
+
+      <div class="fin-row net-income" style="margin-top:12px; padding-top:16px; border-top:2px solid var(--border);">
+        <span>صافي الربح / (الخسارة)</span>
+        <span class="fin-amount" style="font-size:1.15rem; {{ 'color:#34d399' if data.net_income >= 0 else 'color:#f87171' }}">
+          {% if data.net_income >= 0 %}
+            {{ "{:,.0f}".format(data.net_income) }}
+          {% else %}
+            ( {{ "{:,.0f}".format(data.net_income|abs) }} )
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}لوحة التحكم - نظام المحاسبة{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div>
+    <h2>لوحة التحكم</h2>
+    <div class="topbar-sub">نظرة عامة على النظام المحاسبي</div>
+  </div>
+  <a href="/entries" class="btn btn-primary">➕ قيد جديد</a>
+</div>
+<div class="content">
+  <div class="stat-grid">
+    <div class="stat-card" style="--accent-c: var(--accent)">
+      <div class="stat-icon">📝</div>
+      <div class="stat-val">{{ total_entries }}</div>
+      <div class="stat-label">إجمالي القيود</div>
+    </div>
+    <div class="stat-card" style="--accent-c: #f87171">
+      <div class="stat-icon">🔴</div>
+      <div class="stat-val">{{ "{:,.0f}".format(total_dr) }}</div>
+      <div class="stat-label">إجمالي المدين (جنيه)</div>
+    </div>
+    <div class="stat-card" style="--accent-c: #34d399">
+      <div class="stat-icon">🟢</div>
+      <div class="stat-val">{{ "{:,.0f}".format(total_cr) }}</div>
+      <div class="stat-label">إجمالي الدائن (جنيه)</div>
+    </div>
+    <div class="stat-card" style="--accent-c: var(--accent2)">
+      <div class="stat-icon">📋</div>
+      <div class="stat-val">{{ total_accounts }}</div>
+      <div class="stat-label">الحسابات المسجلة</div>
+    </div>
+    <div class="stat-card" style="--accent-c: {{ '#34d399' if net_income >= 0 else '#f87171' }}">
+      <div class="stat-icon">{{ '📈' if net_income >= 0 else '📉' }}</div>
+      <div class="stat-val" style="font-size: 1.2rem;">{{ "{:,.0f}".format(net_income) }}</div>
+      <div class="stat-label">صافي الربح / الخسارة</div>
+    </div>
+    <div class="stat-card" style="--accent-c: var(--warning)">
+      <div class="stat-icon">🏦</div>
+      <div class="stat-val" style="font-size: 1.2rem;">{{ "{:,.0f}".format(total_assets) }}</div>
+      <div class="stat-label">إجمالي الأصول</div>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+    <div class="card">
+      <div class="card-title">حالة الميزان</div>
+      {% if balance_ok %}
+      <div class="alert alert-success">✅ الميزانية متوازنة — الأصول = الالتزامات + حقوق الملكية</div>
+      {% else %}
+      <div class="alert alert-danger">⚠️ الميزانية غير متوازنة — يرجى مراجعة القيود</div>
+      {% endif %}
+      <div style="margin-top:12px; display:flex; flex-direction:column; gap:6px;">
+        <a href="/trial-balance" class="btn btn-outline" style="justify-content:center;">عرض ميزان المراجعة</a>
+        <a href="/balance-sheet" class="btn btn-outline" style="justify-content:center;">عرض الميزانية العمومية</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">روابط سريعة</div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+        <a href="/entries" class="btn btn-primary" style="justify-content:center;">📝 إضافة قيد محاسبي</a>
+        <a href="/accounts" class="btn btn-outline" style="justify-content:center;">📋 دليل الحسابات</a>
+        <a href="/income-statement" class="btn btn-outline" style="justify-content:center;">📈 قائمة الدخل</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
