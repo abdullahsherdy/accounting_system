@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام المحاسبة — Accounting System</title>
+  <meta name="description" content="نظام محاسبة ثنائي اللغة مبسط يعمل بالكامل في المتصفح">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-icon">📊</div>
+    <h1>نظام المحاسبة</h1>
+    <span>Accounting System</span>
+  </div>
+  <nav id="nav">
+    <div class="nav-section">القوائم الرئيسية</div>
+    <a href="#/" data-route="/"><span class="nav-icon">🏠</span> لوحة التحكم</a>
+    <a href="#/accounts" data-route="/accounts"><span class="nav-icon">📋</span> دليل الحسابات</a>
+    <a href="#/entries" data-route="/entries"><span class="nav-icon">📝</span> القيود اليومية</a>
+    <div class="nav-section">التقارير المالية</div>
+    <a href="#/trial-balance" data-route="/trial-balance"><span class="nav-icon">⚖️</span> ميزان المراجعة</a>
+    <a href="#/income-statement" data-route="/income-statement"><span class="nav-icon">📈</span> قائمة الدخل</a>
+    <a href="#/balance-sheet" data-route="/balance-sheet"><span class="nav-icon">🏦</span> الميزانية العمومية</a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="btn btn-outline btn-sm" id="btn-export">💾 تصدير Excel</button>
+    <label class="btn btn-outline btn-sm" style="justify-content:center;cursor:pointer;">
+      📂 استيراد Excel
+      <input type="file" id="import-input" accept=".xlsx,.xls" style="display:none;">
+    </label>
+    <button class="btn btn-danger btn-sm" id="btn-reset">🔄 إعادة تعيين</button>
+  </div>
+</aside>
+
+<main class="main" id="main">
+  <div class="content"><div class="empty"><div class="empty-icon">⏳</div>جاري التحميل...</div></div>
+</main>
+
+<div id="toast"></div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
