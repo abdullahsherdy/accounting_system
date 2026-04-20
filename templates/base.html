@@ -397,13 +397,13 @@ tbody td {
   </div>
   <nav>
     <div class="nav-section">القوائم الرئيسية</div>
-    <a href="/" class="{% if request.path == '/' %}active{% endif %}"><span class="nav-icon">🏠</span> لوحة التحكم</a>
-    <a href="/accounts" class="{% if request.path == '/accounts' %}active{% endif %}"><span class="nav-icon">📋</span> دليل الحسابات</a>
-    <a href="/entries" class="{% if request.path == '/entries' %}active{% endif %}"><span class="nav-icon">📝</span> القيود اليومية</a>
+    <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}"><span class="nav-icon">🏠</span> لوحة التحكم</a>
+    <a href="{{ url_for('accounts') }}" class="{% if request.endpoint == 'accounts' %}active{% endif %}"><span class="nav-icon">📋</span> دليل الحسابات</a>
+    <a href="{{ url_for('entries') }}" class="{% if request.endpoint == 'entries' %}active{% endif %}"><span class="nav-icon">📝</span> القيود اليومية</a>
     <div class="nav-section">التقارير المالية</div>
-    <a href="/trial-balance" class="{% if request.path == '/trial-balance' %}active{% endif %}"><span class="nav-icon">⚖️</span> ميزان المراجعة</a>
-    <a href="/income-statement" class="{% if request.path == '/income-statement' %}active{% endif %}"><span class="nav-icon">📈</span> قائمة الدخل</a>
-    <a href="/balance-sheet" class="{% if request.path == '/balance-sheet' %}active{% endif %}"><span class="nav-icon">🏦</span> الميزانية العمومية</a>
+    <a href="{{ url_for('trial_balance') }}" class="{% if request.endpoint == 'trial_balance' %}active{% endif %}"><span class="nav-icon">⚖️</span> ميزان المراجعة</a>
+    <a href="{{ url_for('income_statement') }}" class="{% if request.endpoint == 'income_statement' %}active{% endif %}"><span class="nav-icon">📈</span> قائمة الدخل</a>
+    <a href="{{ url_for('balance_sheet') }}" class="{% if request.endpoint == 'balance_sheet' %}active{% endif %}"><span class="nav-icon">🏦</span> الميزانية العمومية</a>
   </nav>
 </div>
 <div class="main">
