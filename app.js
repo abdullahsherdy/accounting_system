@@ -37,6 +37,58 @@ function save() {
   }));
 }
 
+const SEED_XLSX_PATH = 'data/Accounting_System_Styled.xlsx';
+
+function ensureXLSX() {
+  if (typeof XLSX === 'undefined') throw new Error('SheetJS (XLSX) not loaded yet');
+}
+
+/**
+ * Parse an XLSX ArrayBuffer into { accounts, entries }.
+ * Same logic is used for the initial seed load and for user-uploaded files.
+ */
+function parseWorkbook(arrayBuffer) {
+  ensureXLSX();
+  const wb = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+
+  const accSheet = wb.Sheets['Accounts Codes (2)'] || wb.Sheets[wb.SheetNames[0]];
+  const accRows = XLSX.utils.sheet_to_json(accSheet, { header: 1 });
+  const accounts = [];
+  for (const r of accRows) {
+    if (r[0] === undefined || r[0] === null || r[0] === '') continue;
+    if (String(r[0]).toLowerCase() === 'code') continue;
+    accounts.push({ code: String(r[0]).trim(), name: String(r[1] || '').trim() });
+  }
+
+  const entries = [];
+  const entSheet = wb.Sheets['Entry'];
+  if (entSheet) {
+    const rows = XLSX.utils.sheet_to_json(entSheet, { header: 1 });
+    let started = false;
+    for (const r of rows) {
+      if (!started) { if (r[0] === 'Date') started = true; continue; }
+      if ((r[0] === undefined || r[0] === null || r[0] === '') &&
+          (r[1] === undefined || r[1] === null || r[1] === '')) continue;
+      let d = r[0];
+      if (d instanceof Date) d = d.toISOString().slice(0, 10);
+      else if (typeof d === 'number') {
+        const dt = new Date(Date.UTC(1899, 11, 30) + d * 86400000);
+        d = dt.toISOString().slice(0, 10);
+      }
+      entries.push({
+        date: String(d || ''),
+        code: String(r[1] || '').trim(),
+        dr: Number(r[3]) || 0,
+        cr: Number(r[4]) || 0,
+        journal_no: r[5] || '',
+        explanation: r[6] || '',
+        cost_centre: r[7] || '',
+      });
+    }
+  }
+  return { accounts, entries };
+}
+
 async function loadInitial() {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
@@ -47,11 +99,25 @@ async function loadInitial() {
       return;
     } catch (e) { /* fall through to seed */ }
   }
-  const res = await fetch('data/seed.json', { cache: 'no-store' });
-  const seed = await res.json();
-  State.accounts = seed.accounts || [];
-  State.entries = seed.entries || [];
+  // First visit (or cleared data): parse the shipped .xlsx directly in the browser.
+  const res = await fetch(SEED_XLSX_PATH, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`Failed to fetch ${SEED_XLSX_PATH}: ${res.status}`);
+  const buf = await res.arrayBuffer();
+  const { accounts, entries } = parseWorkbook(buf);
+  State.accounts = accounts;
+  State.entries = entries;
   save();
+}
+
+function waitForXLSX(timeoutMs = 8000) {
+  return new Promise((resolve, reject) => {
+    if (typeof XLSX !== 'undefined') return resolve();
+    const start = Date.now();
+    const iv = setInterval(() => {
+      if (typeof XLSX !== 'undefined') { clearInterval(iv); resolve(); }
+      else if (Date.now() - start > timeoutMs) { clearInterval(iv); reject(new Error('XLSX failed to load')); }
+    }, 50);
+  });
 }
 
 /* ---------- computations (ported from Python) ---------- */
@@ -686,46 +752,11 @@ function importExcel(file) {
   const reader = new FileReader();
   reader.onload = (ev) => {
     try {
-      const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true });
-
-      const accSheet = wb.Sheets['Accounts Codes (2)'] || wb.Sheets[wb.SheetNames[0]];
-      const accRows = XLSX.utils.sheet_to_json(accSheet, { header: 1 });
-      const newAccounts = [];
-      for (const r of accRows) {
-        if (!r[0] || String(r[0]).toLowerCase() === 'code') continue;
-        newAccounts.push({ code: String(r[0]).trim(), name: String(r[1] || '').trim() });
-      }
-
-      const entSheet = wb.Sheets['Entry'];
-      const newEntries = [];
-      if (entSheet) {
-        const rows = XLSX.utils.sheet_to_json(entSheet, { header: 1 });
-        let started = false;
-        for (const r of rows) {
-          if (!started) { if (r[0] === 'Date') started = true; continue; }
-          if (!r[0] && !r[1]) continue;
-          let d = r[0];
-          if (d instanceof Date) d = d.toISOString().slice(0, 10);
-          else if (typeof d === 'number') {
-            const dt = new Date(Date.UTC(1899, 11, 30) + d * 86400000);
-            d = dt.toISOString().slice(0, 10);
-          }
-          newEntries.push({
-            date: String(d || ''),
-            code: String(r[1] || '').trim(),
-            dr: Number(r[3]) || 0,
-            cr: Number(r[4]) || 0,
-            journal_no: r[5] || '',
-            explanation: r[6] || '',
-            cost_centre: r[7] || '',
-          });
-        }
-      }
-
-      if (!newAccounts.length) return toast('لا توجد حسابات في الملف', false);
-      if (!confirm(`سيتم استبدال البيانات الحالية بـ ${newAccounts.length} حساب و ${newEntries.length} قيد. متابعة؟`)) return;
-      State.accounts = newAccounts;
-      State.entries = newEntries;
+      const { accounts, entries } = parseWorkbook(ev.target.result);
+      if (!accounts.length) return toast('لا توجد حسابات في الملف', false);
+      if (!confirm(`سيتم استبدال البيانات الحالية بـ ${accounts.length} حساب و ${entries.length} قيد. متابعة؟`)) return;
+      State.accounts = accounts;
+      State.entries = entries;
       save();
       toast('تم الاستيراد بنجاح');
       route();
@@ -746,12 +777,17 @@ function resetData() {
 /* ---------- bootstrap ---------- */
 (async function init() {
   try {
+    await waitForXLSX();
     await loadInitial();
   } catch (err) {
     console.error('Failed to load initial data', err);
     document.getElementById('main').innerHTML = `
       <div class="content">
-        <div class="alert alert-danger">⚠️ فشل تحميل البيانات الأولية. تحقق من وجود data/seed.json</div>
+        <div class="alert alert-danger">
+          ⚠️ فشل تحميل البيانات الأولية.<br>
+          تأكد من وجود الملف <code>data/Accounting_System_Styled.xlsx</code> ومن اتصال الإنترنت (مطلوب مرة واحدة لتحميل مكتبة SheetJS).
+          <br><small style="opacity:0.7">${esc(err.message || err)}</small>
+        </div>
       </div>`;
     return;
   }

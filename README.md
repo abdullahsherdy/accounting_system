@@ -1,148 +1,140 @@
-# نظام المحاسبة — Accounting System (Flask)
+# نظام المحاسبة — Accounting System
 
-A bilingual (Arabic/English) web-based double-entry accounting system built with **Flask** that uses an Excel workbook (`Accounting_System_Styled.xlsx`) as its data store.
+A bilingual (Arabic/English) double-entry accounting app — **pure HTML, CSS, and JavaScript**, no backend, no build step.
+
+The app reads an Excel workbook directly in the browser using [SheetJS](https://sheetjs.com/), stores its working copy in `localStorage`, and lets the user import/export `.xlsx` files at any time.
 
 ## Features
 
-- Chart of Accounts (add / edit / delete) with hierarchical codes
-- Journal Entries (multi-row compound entries, search by account)
-- Trial Balance with automatic level grouping (1 / 3 / 6 digit codes)
-- Income Statement (Revenue, COGS, G&A, Net Income)
-- Balance Sheet with accounting-equation check
-- RTL Arabic UI with a modern dark theme
-
-## Tech Stack
-
-- **Backend**: Flask 3
-- **Data**: `pandas` + `openpyxl` over `Accounting_System_Styled.xlsx`
-- **Server (prod)**: gunicorn
-- **Frontend**: Jinja2 templates (no JS framework)
-
----
-
-## Run locally
-
-```bash
-# 1) Create & activate a virtual environment (optional but recommended)
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
-
-# 2) Install dependencies
-pip install -r requirements.txt
-
-# 3) Run the app
-python app.py
-```
-
-The app starts at **http://127.0.0.1:5050**.
-
-Environment variables (optional — see `.env.example`):
-
-- `PORT` — port to bind (default `5050`)
-- `FLASK_DEBUG` — `1` to enable debug mode, `0` for production
-
----
-
-## Deploy to free hosting
-
-> **Important**: GitHub Pages only serves static sites and **cannot run this Flask app**. Use one of the Python-friendly platforms below. All of them have free tiers.
-
-### Option A — Render (recommended, easiest)
-
-1. Push this folder to a **GitHub** repository.
-2. Go to [render.com](https://render.com) → **New → Web Service**.
-3. Connect your GitHub repo.
-4. Render auto-detects `render.yaml` in this repo. Confirm the defaults:
-   - **Environment**: Python
-   - **Build command**: `pip install -r requirements.txt`
-   - **Start command**: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120`
-5. Click **Create Web Service**. First deploy takes ~2–3 minutes.
-6. Your app will be live at `https://<your-service>.onrender.com`.
-
-### Option B — Railway
-
-1. Push to GitHub → [railway.app](https://railway.app) → **New Project → Deploy from GitHub**.
-2. Railway reads `Procfile` automatically. No extra config needed.
-3. Add a generated domain in **Settings → Networking → Generate Domain**.
-
-### Option C — PythonAnywhere (always-free)
-
-1. Sign up at [pythonanywhere.com](https://www.pythonanywhere.com).
-2. **Web → Add a new web app → Manual configuration → Python 3.11**.
-3. Upload the project files (or `git clone` in a Bash console).
-4. In the virtualenv, run `pip install -r requirements.txt`.
-5. Edit the WSGI config file to point to `app.app`:
-   ```python
-   import sys
-   path = '/home/<your-user>/accounting_app_v2'
-   if path not in sys.path:
-       sys.path.insert(0, path)
-   from app import app as application
-   ```
-6. Reload the web app. Done.
-
-### Option D — Fly.io
-
-```bash
-fly launch          # pick Python, use existing Procfile
-fly deploy
-```
-
----
-
-## ⚠️ Data persistence warning
-
-This app stores everything in the local Excel file (`Accounting_System_Styled.xlsx`).
-
-Free hosting tiers (Render free, Railway, Fly.io) use an **ephemeral filesystem** — any changes written to the Excel file at runtime will be **lost** when the instance restarts or redeploys. Good for demos, not for real accounting data.
-
-For persistent data on a free tier, you have two options:
-
-1. **PythonAnywhere** — its disk storage is persistent on the free plan.
-2. **Migrate to a database** (SQLite on a persistent volume, or Postgres on Neon/Supabase/Render free DB). This requires a small refactor of the loader functions in `app.py`.
-
----
+- 📋 Chart of accounts (add / edit / delete with safeguards)
+- 📝 Multi-row journal entries with live balance check
+- ⚖️ Trial balance with hierarchical levels (1 / 3 / 6-digit codes)
+- 📈 Income statement (Revenue − COGS − G&A)
+- 🏦 Balance sheet with accounting-equation check
+- 💾 Export all data back to `.xlsx`
+- 📂 Import any `.xlsx` following the same schema
+- 🌐 Works fully offline after first load
+- 🎨 Modern RTL Arabic dark UI
 
 ## Project structure
 
 ```
 accounting_app_v2/
-├── app.py                           # Flask app (routes, Excel I/O)
-├── Accounting_System_Styled.xlsx    # Data store (accounts, entries, sheets)
-├── templates/                       # Jinja2 templates
-│   ├── base.html
-│   ├── index.html
-│   ├── accounts.html
-│   ├── entries.html
-│   ├── trial_balance.html
-│   ├── income_statement.html
-│   ├── balance_sheet.html
-│   └── 404.html
-├── static/                          # Static assets (empty placeholder)
-├── requirements.txt                 # Python dependencies
-├── Procfile                         # gunicorn start command (Railway/Heroku)
-├── render.yaml                      # Render blueprint
-├── runtime.txt                      # Python version pin
-├── .env.example                     # Sample env vars
+├── index.html     # SPA shell (sidebar + main + modal)
+├── styles.css     # Full dark-theme RTL styling
+├── app.js         # Router, data layer, views, Excel I/O
+├── data/
+│   └── Accounting_System_Styled.xlsx   # Seed data (read once on first visit)
+├── README.md
 └── .gitignore
 ```
 
-## Routes
+That's it. No `package.json`, no bundler, no Python, no server. You can open `index.html` via any static web server and it just works.
 
-| Route                | Description                           |
-| -------------------- | ------------------------------------- |
-| `/`                  | Dashboard — totals, net income, check |
-| `/accounts`          | Chart of accounts (list + search)     |
-| `/accounts/add`      | POST — add account (JSON)             |
-| `/accounts/edit`     | POST — edit account (JSON)            |
-| `/accounts/delete`   | POST — delete account (JSON)          |
-| `/entries`           | Journal entries list                  |
-| `/entries/add`       | POST — add multi-row entry (JSON)     |
-| `/trial-balance`     | Trial balance report                  |
-| `/income-statement`  | Income statement                      |
-| `/balance-sheet`     | Balance sheet                         |
-| `/api/accounts?q=`   | JSON account search (autocomplete)    |
-| `/healthz`           | Health-check endpoint                 |
+## Run locally
+
+Because browsers block `fetch('data/*.xlsx')` from `file://` URLs, you need to serve the folder through any simple static server.
+
+**Option 1 — Python** (comes with Windows if you installed it):
+```powershell
+python -m http.server 8765
+```
+Open http://127.0.0.1:8765/
+
+**Option 2 — Node** (if you have Node.js):
+```powershell
+npx serve .
+```
+
+**Option 3 — VS Code "Live Server" extension**: right-click `index.html` → *Open with Live Server*.
+
+## Deploy to GitHub Pages (free, no credit card)
+
+1. Create a new public repo on [github.com/new](https://github.com/new) (don't add a README).
+2. From your project folder:
+   ```powershell
+   git init
+   git add .
+   git commit -m "Initial commit"
+   git branch -M main
+   git remote add origin https://github.com/<your-username>/<your-repo>.git
+   git push -u origin main
+   ```
+3. On GitHub: **Settings → Pages**.
+4. **Source**: *Deploy from a branch* — **Branch**: `main` — **Folder**: `/ (root)` — **Save**.
+5. Wait ~60 seconds. Your site goes live at `https://<your-username>.github.io/<your-repo>/`.
+
+### Other free static hosts (all no-card)
+
+| Host | Publish directory |
+|---|---|
+| **Cloudflare Pages** | `/` (leave empty) |
+| **Netlify** | `.` |
+| **Vercel** | `.` (Framework: Other) |
+
+## How data flows
+
+```
+┌──────────────────┐   first visit    ┌──────────────┐
+│ Accounting_…xlsx │ ───────────────> │ localStorage │ ─── all later visits
+└──────────────────┘  parsed by JS    └──────┬───────┘
+                                             │
+                           ┌─────────────────┴──────────────────┐
+                           │ user clicks Export → downloads xlsx │
+                           │ user clicks Import → replaces state │
+                           │ user clicks Reset  → re-reads seed  │
+                           └────────────────────────────────────┘
+```
+
+- **First visit**: `app.js` fetches `data/Accounting_System_Styled.xlsx`, SheetJS parses it, and the result is cached in `localStorage`.
+- **Subsequent visits**: data loads instantly from `localStorage` — no network needed. The app works offline.
+- **Each browser/user keeps their own data**. For multi-user/multi-device sync you'd need a backend.
+
+## Updating the seed data
+
+If you edit `data/Accounting_System_Styled.xlsx` (open it in Excel, add rows, save), then:
+
+```powershell
+git add data/Accounting_System_Styled.xlsx
+git commit -m "update seed data"
+git push
+```
+
+New visitors will get the updated seed. Existing visitors keep their `localStorage` data until they click **🔄 إعادة تعيين** (Reset) in the sidebar.
+
+## Excel schema
+
+The xlsx must contain these sheets:
+
+### `Accounts Codes (2)` sheet
+| Column A (`code`) | Column B (`name`) |
+|---|---|
+| `1` | الأصول |
+| `101` | الأصول الثابتة |
+| ... | ... |
+
+First row is a header (`code`, `name`) and is skipped.
+
+### `Entry` sheet
+| A (Date) | B (Code) | C (Name) | D (DR) | E (CR) | F (Journal No) | G (Explanation) | H (Cost Centre) |
+|---|---|---|---|---|---|---|---|
+| `2024-01-15` | `102001001` | البنك الأهلي | `10000` | | `J-001` | إيداع | `HQ` |
+
+Rows before the one containing `Date` in column A are ignored (lets you keep title rows in the original workbook).
+
+## Hash-based routes
+
+| URL                        | Page                    |
+| -------------------------- | ----------------------- |
+| `#/`                       | Dashboard               |
+| `#/accounts`               | Chart of accounts       |
+| `#/accounts?q=...`         | Filtered accounts       |
+| `#/entries`                | Journal entries         |
+| `#/entries?code=...`       | Entries for one account |
+| `#/trial-balance`          | Trial balance           |
+| `#/income-statement`       | Income statement        |
+| `#/balance-sheet`          | Balance sheet           |
+
+## Browser support
+
+Tested on evergreen Chrome, Edge, Firefox, Safari. Requires ES2017+ (native `async/await`). No build step needed.
